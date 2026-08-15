@@ -32,12 +32,22 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run release:check
       - run: bun run check
+      - name: Start PostgreSQL
+        run: |
+          docker run --detach --name catalog-postgres \
+            --env POSTGRES_USER=catalog \
+            --env POSTGRES_PASSWORD=catalog \
+            --env POSTGRES_DB=catalog \
+            --publish 5432:5432 postgres:17-alpine
+          timeout 60 bash -c 'until docker exec catalog-postgres pg_isready --username catalog; do sleep 1; done'
       - run: bun run test
         env:
           CATALOG_MONGO: "1"
+          POSTGRES_URL: postgresql://catalog:catalog@127.0.0.1:5432/catalog
       - run: bun run coverage
         env:
           CATALOG_MONGO: "1"
+          POSTGRES_URL: postgresql://catalog:catalog@127.0.0.1:5432/catalog
       - run: bun run declarations:check
       - run: bun run examples:check
       - run: bun scripts/examples.ts scenario
